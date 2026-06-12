@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MCTS Search Tree Visualizer</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <style>
+    :root {
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent-color: #3b82f6;
+      --accent-hover: #2563eb;
+      --shadow-premium: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand i {
+      font-size: 1.5rem;
+      color: var(--accent-color);
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .brand span {
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .btn {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: background-color 0.2s;
+    }
+
+    .btn:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--border-color);
+    }
+
+    .auto-refresh-box {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+    }
+
+    /* Info Legend */
+    .legend {
+      display: flex;
+      gap: 1.5rem;
+      background-color: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 1.5rem;
+      border-radius: 0.75rem;
+      font-size: 0.8rem;
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      z-index: 5;
+      backdrop-filter: blur(5px);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .legend-color-scale {
+      width: 100px;
+      height: 10px;
+      border-radius: 5px;
+      background: linear-gradient(to right, #ef4444, #cbd5e1, #10b981);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .legend-circle {
+      border-radius: 50%;
+      background-color: var(--text-secondary);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    /* Visualizer canvas */
+    #canvas-container {
+      flex: 1;
+      width: 100%;
+      position: relative;
+      cursor: grab;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* D3 SVG classes */
+    .node circle {
+      stroke: var(--bg-primary);
+      stroke-width: 1.5px;
+      transition: r 0.2s, fill 0.2s;
+    }
+
+    .node {
+      cursor: pointer;
+    }
+
+    .node text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      fill: var(--text-primary);
+      text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    }
+
+    .link {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.12);
+      stroke-width: 1.5px;
+      transition: stroke 0.2s, stroke-width 0.2s;
+    }
+
+    /* Tooltip */
+    .tooltip {
+      position: absolute;
+      background-color: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border-color);
+      border-radius: 0.5rem;
+      padding: 0.75rem;
+      font-size: 0.85rem;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 100;
+      box-shadow: var(--shadow-premium);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .tooltip-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.25rem;
+      margin-bottom: 0.25rem;
+      color: var(--accent-color);
+    }
+
+    .tooltip-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+
+    .tooltip-val {
+      font-weight: 600;
+    }
+
+    .empty-state {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <i class="fa-solid fa-diagram-project"></i>
+      <h1>MCTS Search <span>Tree Visualizer</span></h1>
+    </div>
+    
+    <div class="controls">
+      <div class="auto-refresh-box">
+        <label for="auto-refresh-toggle" style="cursor: pointer;">Auto Refresh</label>
+        <input type="checkbox" id="auto-refresh-toggle" checked style="cursor: pointer;">
+      </div>
+      <button class="btn btn-secondary" id="btn-refresh"><i class="fa-solid fa-arrows-rotate"></i> Refresh</button>
+      <button class="btn" id="btn-zoom-fit"><i class="fa-solid fa-expand"></i> Fit View</button>
+    </div>
+  </header>
+
+  <div id="canvas-container">
+    <div class="empty-state" id="empty-state" style="display: none;">
+      <i class="fa-solid fa-chess-board fa-3x" style="margin-bottom:1rem;color:var(--border-color)"></i>
+      <p>No active search tree data found. Make a move on the main page to generate search logs.</p>
+    </div>
+  </div>
+
+  <!-- Legend Overlay -->
+  <div class="legend">
+    <div class="legend-item">
+      <span>Disadvantage</span>
+      <div class="legend-color-scale"></div>
+      <span>Advantage</span>
+    </div>
+    <div class="legend-item" style="border-left: 1px solid var(--border-color); padding-left: 1rem;">
+      <span>Node Size:</span>
+      <div class="legend-circle" style="width:6px; height:6px;" title="Low Visits"></div>
+      <div class="legend-circle" style="width:12px; height:12px;" title="Medium Visits"></div>
+      <div class="legend-circle" style="width:20px; height:20px;" title="High Visits"></div>
+      <span>Visits (N)</span>
+    </div>
+  </div>
+
+  <!-- D3 Tooltip element -->
+  <div class="tooltip" id="tooltip"></div>
+
+  <!-- D3.js v7 library -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+
+  <script>
+    // Elements
+    const canvasContainer = document.getElementById('canvas-container');
+    const tooltip = document.getElementById('tooltip');
+    const emptyState = document.getElementById('empty-state');
+    const btnRefresh = document.getElementById('btn-refresh');
+    const btnZoomFit = document.getElementById('btn-zoom-fit');
+    const autoRefreshToggle = document.getElementById('auto-refresh-toggle');
+
+    // State
+    let treeData = null;
+    let autoRefreshInterval = null;
+    let svg = null;
+    let g = null;
+    let zoomBehavior = null;
+    let rootNode = null;
+    let idx = 0;
+    const duration = 750;
+
+    // Set up D3 canvas size
+    const width = canvasContainer.clientWidth;
+    const height = canvasContainer.clientHeight;
+
+    // Color Diverging Scale: Red (-1) -> Gray (0) -> Green (1)
+    const colorScale = d3.scaleLinear()
+      .domain([-1.0, 0.0, 1.0])
+      .range(["#ef4444", "#cbd5e1", "#10b981"]);
+
+    // Initialize SVG
+    function initSvg() {
+      canvasContainer.innerHTML = '';
+      canvasContainer.appendChild(emptyState); // keep empty state element inside container
+      
+      svg = d3.select("#canvas-container")
+        .append("svg")
+        .attr("width", "100%")
+        .attr("height", "100%")
+        .style("background-color", "var(--bg-primary)");
+
+      g = svg.append("g");
+
+      // Zoom & Pan behavior
+      zoomBehavior = d3.zoom()
+        .scaleExtent([0.1, 4])
+        .on("zoom", (event) => {
+          g.attr("transform", event.transform);
+        });
+
+      svg.call(zoomBehavior);
+    }
+
+    // Load data from FastAPI backend
+    async function loadTreeData() {
+      try {
+        const response = await fetch('/tree');
+        if (!response.ok) throw new Error('Failed to fetch tree');
+        const data = await response.json();
+        
+        if (!data || Object.keys(data).length === 0 || data.visits === 0) {
+          emptyState.style.display = 'block';
+          if (svg) svg.style("display", "none");
+          return;
+        }
+
+        emptyState.style.display = 'none';
+        if (svg) svg.style("display", "block");
+
+        // If data is new or changed, update tree
+        if (JSON.stringify(data) !== JSON.stringify(treeData)) {
+          treeData = data;
+          buildTree();
+        }
+      } catch (err) {
+        console.error("Error reading tree endpoint:", err);
+      }
+    }
+
+    // Process D3 visualization
+    function buildTree() {
+      if (!svg) initSvg();
+
+      // D3 Tree Layout
+      const treeLayout = d3.tree().nodeSize([45, 180]); // [vertical spacing, horizontal depth]
+
+      // Setup D3 hierarchy
+      rootNode = d3.hierarchy(treeData, d => d.children);
+      
+      // Initialize position coordinates
+      rootNode.x0 = height / 2;
+      rootNode.y0 = 50;
+
+      // Expand all nodes initially
+      function expandAll(d) {
+        if (d.children) {
+          d.children.forEach(expandAll);
+        }
+      }
+      expandAll(rootNode);
+
+      updateTree(rootNode);
+      zoomFit();
+    }
+
+    function updateTree(source) {
+      const treeLayout = d3.tree().nodeSize([45, 180]);
+      const treeDataStructure = treeLayout(rootNode);
+
+      const nodes = treeDataStructure.descendants();
+      const links = treeDataStructure.links();
+
+      // Normalize depth locations (depth * horizontal spacing)
+      nodes.forEach(d => {
+        d.y = d.depth * 200 + 100;
+      });
+
+      // 1. Nodes processing
+      const node = g.selectAll('g.node')
+        .data(nodes, d => d.id || (d.id = ++idx));
+
+      // Enter phase
+      const nodeEnter = node.enter().append('g')
+        .attr('class', 'node')
+        .attr('transform', d => `translate(${source.y0},${source.x0})`)
+        .on('click', (event, d) => {
+          // Toggle collapse on click
+          if (d.children) {
+            d._children = d.children;
+            d.children = null;
+          } else {
+            d.children = d._children;
+            d._children = null;
+          }
+          updateTree(d);
+        })
+        .on('mouseover', (event, d) => {
+          // Show Tooltip
+          tooltip.style.opacity = '1';
+          const turnColor = d.data.turn.charAt(0).toUpperCase() + d.data.turn.slice(1);
+          tooltip.innerHTML = `
+            <div class="tooltip-title">${d.data.move === "Root" ? "Root State" : "Move: " + d.data.move}</div>
+            <div class="tooltip-row"><span>Visits (N):</span><span class="tooltip-val">${d.data.visits}</span></div>
+            <div class="tooltip-row"><span>Q (active turn):</span><span class="tooltip-val">${d.data.Q.toFixed(4)}</span></div>
+            <div class="tooltip-row"><span>Q (root player):</span><span class="tooltip-val">${d.data.q_root.toFixed(4)}</span></div>
+            <div class="tooltip-row"><span>Turn to Play:</span><span class="tooltip-val">${turnColor}</span></div>
+          `;
+        })
+        .on('mousemove', (event) => {
+          // Position Tooltip
+          tooltip.style.left = (event.pageX + 15) + 'px';
+          tooltip.style.top = (event.pageY - 15) + 'px';
+        })
+        .on('mouseout', () => {
+          tooltip.style.opacity = '0';
+        });
+
+      // Draw circles
+      nodeEnter.append('circle')
+        .attr('r', 1e-6)
+        .style("fill", d => colorScale(d.data.q_root));
+
+      // Append labels
+      nodeEnter.append('text')
+        .attr('dy', '.35em')
+        .attr('x', d => d.children || d._children ? -13 : 13)
+        .attr('text-anchor', d => d.children || d._children ? 'end' : 'start')
+        .text(d => d.data.move);
+
+      // Transition nodes to new locations
+      const nodeUpdate = nodeEnter.merge(node);
+
+      nodeUpdate.transition()
+        .duration(duration)
+        .attr('transform', d => `translate(${d.y},${d.x})`);
+
+      nodeUpdate.select('circle')
+        // Node circle radius is proportional to the square root of visit count
+        .attr('r', d => {
+          if (d.data.move === "Root") return 15;
+          return 4 + Math.sqrt(d.data.visits) * 2;
+        })
+        .style("fill", d => colorScale(d.data.q_root))
+        .style("stroke", d => d._children ? "var(--accent-color)" : "var(--bg-primary)")
+        .style("stroke-width", d => d._children ? "3px" : "1.5px");
+
+      // Transition exiting nodes
+      const nodeExit = node.exit().transition()
+        .duration(duration)
+        .attr('transform', d => `translate(${source.y},${source.x})`)
+        .remove();
+
+      nodeExit.select('circle')
+        .attr('r', 1e-6);
+
+      nodeExit.select('text')
+        .style('fill-opacity', 1e-6);
+
+      // 2. Links processing
+      const link = g.selectAll('path.link')
+        .data(links, d => d.target.id);
+
+      // Enter phase
+      const linkEnter = link.enter().insert('path', 'g')
+        .attr('class', 'link')
+        .attr('d', d => {
+          const o = { x: source.x0, y: source.y0 };
+          return diagonal(o, o);
+        });
+
+      const linkUpdate = linkEnter.merge(link);
+
+      // Transition links to target positions
+      linkUpdate.transition()
+        .duration(duration)
+        .attr('d', d => diagonal(d.source, d.target))
+        .style('stroke-width', d => {
+          // Scale link thickness based on target node visit count
+          return 1 + Math.sqrt(d.target.data.visits) * 0.5;
+        });
+
+      // Transition exiting links
+      link.exit().transition()
+        .duration(duration)
+        .attr('d', d => {
+          const o = { x: source.x, y: source.y };
+          return diagonal(o, o);
+        })
+        .remove();
+
+      // Store current coordinate values for transitions
+      nodes.forEach(d => {
+        d.x0 = d.x;
+        d.y0 = d.y;
+      });
+    }
+
+    // Bezier link builder
+    function diagonal(s, d) {
+      return `M ${s.y} ${s.x}
+              C ${(s.y + d.y) / 2} ${s.x},
+                ${(s.y + d.y) / 2} ${d.x},
+                ${d.y} ${d.x}`;
+    }
+
+    // Zoom to fit tree inside view bounds
+    function zoomFit() {
+      if (!svg || !rootNode) return;
+      
+      const bounds = g.node().getBBox();
+      const parent = svg.node();
+      
+      const fullWidth = parent.clientWidth || parent.getBoundingClientRect().width;
+      const fullHeight = parent.clientHeight || parent.getBoundingClientRect().height;
+      
+      const boundsWidth = bounds.width;
+      const boundsHeight = bounds.height;
+      
+      if (boundsWidth === 0 || boundsHeight === 0) return;
+      
+      const midX = bounds.x + boundsWidth / 2;
+      const midY = bounds.y + boundsHeight / 2;
+      
+      // Calculate scale to fit
+      const scale = 0.85 / Math.max(boundsWidth / fullWidth, boundsHeight / fullHeight);
+      const translate = [fullWidth / 2 - scale * midX, fullHeight / 2 - scale * midY];
+      
+      svg.transition()
+        .duration(750)
+        .call(zoomBehavior.transform, d3.zoomIdentity.translate(translate[0], translate[1]).scale(scale));
+    }
+
+    // Controls Action Listeners
+    btnRefresh.addEventListener('click', () => {
+      loadTreeData();
+    });
+
+    btnZoomFit.addEventListener('click', () => {
+      zoomFit();
+    });
+
+    // Auto refresh toggle setup
+    function setupAutoRefresh() {
+      if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+
+      if (autoRefreshToggle.checked) {
+        autoRefreshInterval = setInterval(() => {
+          loadTreeData();
+        }, 1500); // refresh every 1.5 seconds
+      }
+    }
+
+    autoRefreshToggle.addEventListener('change', () => {
+      setupAutoRefresh();
+    });
+
+    // Initial load
+    initSvg();
+    loadTreeData();
+    setupAutoRefresh();
+
+    // Adjust SVG viewbox on window resize
+    window.addEventListener('resize', () => {
+      if (svg) {
+        svg.attr("width", canvasContainer.clientWidth)
+           .attr("height", canvasContainer.clientHeight);
+        zoomFit();
+      }
+    });
+  </script>
+</body>
+</html>

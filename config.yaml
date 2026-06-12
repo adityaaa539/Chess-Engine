@@ -1,0 +1,18 @@
+# config.yaml — optimized for RTX 3050 4GB
+mcts:
+  num_simulations: 100        # fine for your GPU
+
+training:
+  self_play_games_per_iter: 7   # reduced for faster iterations
+  training_steps_per_iter: 500  # full — your GPU handles this
+  batch_size: 128               # reduced from 256 (VRAM constraint)
+  checkpoint_interval: 5
+  max_replay_buffer: 75000      # reduced from 100000 (RAM constraint)
+  checkpoint_dir: ./checkpoints
+  log_dir: ./logs
+
+model:
+  conv_filters: 128          # reduced from 256 (VRAM constraint)
+  residual_blocks: 8         # sweet spot for 4GB VRAM
+  learning_rate: 0.01
+  weight_decay: 0.0001

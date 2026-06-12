@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini AlphaZero Chess Interface</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chessboard.js CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css">
+  
+  <style>
+    :root {
+      /* Dark Theme (Default) */
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-card: rgba(30, 41, 59, 0.7);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent-color: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-success: #10b981;
+      --accent-danger: #ef4444;
+      --board-border: #334155;
+      
+      --eval-white: #e2e8f0;
+      --eval-black: #0f172a;
+      
+      --shadow-premium: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+      --transition-speed: 0.3s;
+    }
+
+    body.light-theme {
+      /* Light Theme */
+      --bg-primary: #f1f5f9;
+      --bg-secondary: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.8);
+      --border-color: rgba(0, 0, 0, 0.08);
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --accent-color: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-success: #059669;
+      --accent-danger: #dc2626;
+      --board-border: #cbd5e1;
+      
+      --eval-white: #ffffff;
+      --eval-black: #475569;
+      
+      --shadow-premium: 0 10px 30px -10px rgba(0, 0, 0, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color var(--transition-speed), color var(--transition-speed);
+      overflow-x: hidden;
+    }
+
+    /* Navigation Bar */
+    header {
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand i {
+      font-size: 1.5rem;
+      color: var(--accent-color);
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .brand span {
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .btn-toggle-theme, .btn-link {
+      background: none;
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .btn-toggle-theme:hover, .btn-link:hover {
+      background-color: var(--border-color);
+      border-color: var(--text-secondary);
+    }
+
+    .btn-link {
+      background-color: var(--bg-secondary);
+      text-decoration: none;
+      color: var(--accent-color);
+      border-color: var(--accent-color);
+    }
+
+    .btn-link:hover {
+      background-color: var(--accent-color);
+      color: #ffffff;
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      padding: 2rem;
+      gap: 2rem;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Chess Area: Board + Eval Bar */
+    .chess-area {
+      display: flex;
+      align-items: stretch;
+      gap: 1.25rem;
+      flex: 1.2;
+      max-width: 720px;
+    }
+
+    /* Vertical Evaluation Bar */
+    .eval-bar-container {
+      width: 25px;
+      background-color: var(--eval-black);
+      border-radius: 6px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--board-border);
+      box-shadow: var(--shadow-premium);
+    }
+
+    .eval-bar-white {
+      width: 100%;
+      height: 50%; /* Start at center */
+      background-color: var(--eval-white);
+      transition: height 0.5s ease-out;
+      margin-top: auto; /* align to bottom */
+    }
+
+    .eval-marker {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 2px;
+      background-color: var(--accent-danger);
+      opacity: 0.6;
+      z-index: 2;
+    }
+
+    .eval-text {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.65rem;
+      font-weight: 700;
+      z-index: 3;
+      padding: 2px;
+      border-radius: 3px;
+      text-align: center;
+      width: 100%;
+    }
+
+    .eval-text.white-text {
+      bottom: 5px;
+      color: #1e293b;
+    }
+
+    .eval-text.black-text {
+      top: 5px;
+      color: #f8fafc;
+    }
+
+    /* Chessboard wrapper */
+    .board-wrapper {
+      flex: 1;
+      background-color: var(--bg-secondary);
+      border: 6px solid var(--board-border);
+      border-radius: 8px;
+      box-shadow: var(--shadow-premium);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #board {
+      width: 100%;
+      aspect-ratio: 1;
+    }
+
+    /* Highlight custom styles for chessboard.js */
+    .highlight-white {
+      box-shadow: inset 0 0 3px 3px rgba(255, 255, 255, 0.7);
+    }
+    .highlight-black {
+      box-shadow: inset 0 0 3px 3px rgba(0, 0, 0, 0.7);
+    }
+    .highlight-move {
+      background-color: rgba(251, 191, 36, 0.4) !important;
+    }
+    .highlight-hint {
+      background-color: rgba(59, 130, 246, 0.35) !important;
+    }
+
+    /* Sidebar Area */
+    .sidebar-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      min-width: 380px;
+      max-width: 500px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-color);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      box-shadow: var(--shadow-premium);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-title i {
+      color: var(--accent-color);
+    }
+
+    /* Game Controls Panel */
+    .game-status-box {
+      background-color: rgba(0, 0, 0, 0.15);
+      border-radius: 0.5rem;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+
+    .status-val {
+      font-weight: 600;
+    }
+
+    .status-badge {
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.25rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .badge-white {
+      background-color: #e2e8f0;
+      color: #0f172a;
+    }
+    
+    .badge-black {
+      background-color: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--border-color);
+    }
+
+    .badge-thinking {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      border: none;
+      padding: 0.75rem 1rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem;
+      transition: background-color 0.2s;
+    }
+
+    .btn:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--border-color);
+    }
+
+    .btn-danger {
+      background-color: var(--accent-danger);
+    }
+    .btn-danger:hover {
+      background-color: #dc2626;
+    }
+
+    /* MCTS Stats Panel */
+    .mcts-stats-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .mcts-move-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      background-color: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      border-radius: 0.5rem;
+      padding: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mcts-move-row:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+      border-color: var(--accent-color);
+    }
+
+    .mcts-move-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mcts-move-san {
+      font-weight: 700;
+      font-size: 1rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .mcts-move-visits {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .mcts-move-q {
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    .progress-bar-container {
+      height: 4px;
+      background-color: rgba(0, 0, 0, 0.2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background-color: var(--accent-color);
+      width: 0%;
+      transition: width 0.3s ease-out;
+    }
+
+    /* Mode Panel */
+    .mode-container {
+      display: flex;
+      border: 1px solid var(--border-color);
+      border-radius: 0.5rem;
+      overflow: hidden;
+    }
+
+    .mode-tab {
+      flex: 1;
+      padding: 0.6rem;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      background-color: transparent;
+      color: var(--text-secondary);
+      border: none;
+      transition: all 0.2s;
+    }
+
+    .mode-tab.active {
+      background-color: var(--accent-color);
+      color: #ffffff;
+    }
+
+    /* History & Info Card */
+    .history-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 150px;
+      overflow-y: auto;
+      background-color: rgba(0, 0, 0, 0.1);
+      border-radius: 0.5rem;
+      padding: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+    }
+
+    .history-list {
+      display: grid;
+      grid-template-columns: 40px 1fr 1fr;
+      row-gap: 0.35rem;
+      color: var(--text-secondary);
+    }
+
+    .history-move-num {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .history-move-white, .history-move-black {
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .history-move-white:hover, .history-move-black:hover {
+      text-decoration: underline;
+      color: var(--accent-color);
+    }
+
+    /* Empty state info */
+    .empty-state {
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      padding: 1.5rem 0;
+    }
+
+    /* Footer */
+    footer {
+      background-color: var(--bg-secondary);
+      border-top: 1px solid var(--border-color);
+      padding: 1rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* Custom highlight classes for chessboard.js */
+    .highlight-square {
+      box-shadow: inset 0 0 3px 3px rgba(251, 191, 36, 0.7) !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <header>
+    <div class="brand">
+      <i class="fa-solid fa-chess-knight"></i>
+      <h1>Mini <span>AlphaZero</span></h1>
+    </div>
+    
+    <div class="nav-controls">
+      <a href="/tree_viz" target="_blank" class="btn-link">
+        <i class="fa-solid fa-diagram-project"></i> MCTS Live Tree Visualizer
+      </a>
+      <button class="btn-toggle-theme" id="theme-toggle">
+        <i class="fa-solid fa-sun" id="theme-icon"></i> <span id="theme-text">Light Mode</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Game Layout -->
+  <main>
+    <!-- Left Area: Chessboard + Eval Bar -->
+    <div class="chess-area">
+      <!-- Eval Bar -->
+      <div class="eval-bar-container" title="Evaluation Bar (White's perspective)">
+        <div class="eval-text black-text" id="eval-val-black">-0.0</div>
+        <div class="eval-marker"></div>
+        <div class="eval-bar-white" id="eval-bar-fill"></div>
+        <div class="eval-text white-text" id="eval-val-white">+0.0</div>
+      </div>
+      
+      <!-- Chessboard wrapper -->
+      <div class="board-wrapper">
+        <div id="board"></div>
+      </div>
+    </div>
+
+    <!-- Right Area: Sidebar Panels -->
+    <div class="sidebar-area">
+      <!-- Game Mode Card -->
+      <div class="card">
+        <div class="card-title">
+          <span>Game Mode & Status</span>
+          <i class="fa-solid fa-gamepad"></i>
+        </div>
+        
+        <div class="mode-container">
+          <button class="mode-tab active" id="mode-vs-ai">Player vs AI</button>
+          <button class="mode-tab" id="mode-sandbox">Sandbox Analysis</button>
+        </div>
+
+        <div class="game-status-box">
+          <div class="status-row">
+            <span>Whose Turn:</span>
+            <span class="status-badge badge-white" id="status-turn">White</span>
+          </div>
+          <div class="status-row">
+            <span>Status:</span>
+            <span class="status-val" id="status-game-state">Ready to Play</span>
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-secondary" id="btn-undo"><i class="fa-solid fa-rotate-left"></i> Undo</button>
+          <button class="btn btn-danger" id="btn-reset"><i class="fa-solid fa-rotate"></i> Reset Game</button>
+        </div>
+        
+        <button class="btn" id="btn-analyze-pos" style="display: none;"><i class="fa-solid fa-magnifying-glass"></i> Analyze Current Position</button>
+      </div>
+
+      <!-- MCTS AI Thinking Card -->
+      <div class="card">
+        <div class="card-title">
+          <span>MCTS Search Analysis</span>
+          <i class="fa-solid fa-brain"></i>
+        </div>
+
+        <div class="mcts-stats-list" id="mcts-stats-list">
+          <div class="empty-state" id="mcts-empty-state">
+            Make a move or click Analyze to run MCTS simulations.
+          </div>
+        </div>
+      </div>
+
+      <!-- Move History Card -->
+      <div class="card">
+        <div class="card-title">
+          <span>Move History</span>
+          <i class="fa-solid fa-list-ol"></i>
+        </div>
+        
+        <div class="history-container">
+          <div class="history-list" id="history-list">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <p>Mini AlphaZero Chess Engine | Built with PyTorch, FastAPI, MCTS, and chessboard.js</p>
+  </footer>
+
+  <!-- Include CDN Libraries -->
+  <!-- jQuery -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <!-- chess.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <!-- chessboard.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
+
+  <script>
+    // Theme Toggle Handler
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const themeText = document.getElementById('theme-text');
+    
+    // Default to dark mode, can switch to light
+    themeToggleBtn.addEventListener('click', () => {
+      document.body.classList.toggle('light-theme');
+      if (document.body.classList.contains('light-theme')) {
+        themeIcon.className = 'fa-solid fa-moon';
+        themeText.innerText = 'Dark Mode';
+      } else {
+        themeIcon.className = 'fa-solid fa-sun';
+        themeText.innerText = 'Light Mode';
+      }
+    });
+
+    // Game Core State
+    let game = new Chess();
+    let board = null;
+    let gameMode = 'vs-ai'; // 'vs-ai' or 'sandbox'
+    let isAiThinking = false;
+    let selectedPromotionPiece = 'q';
+    let moveHistoryList = [];
+
+    // Elements
+    const statusTurn = document.getElementById('status-turn');
+    const statusGameState = document.getElementById('status-game-state');
+    const mctsStatsList = document.getElementById('mcts-stats-list');
+    const mctsEmptyState = document.getElementById('mcts-empty-state');
+    const evalBarFill = document.getElementById('eval-bar-fill');
+    const evalValWhite = document.getElementById('eval-val-white');
+    const evalValBlack = document.getElementById('eval-val-black');
+    const historyListElement = document.getElementById('history-list');
+    const btnUndo = document.getElementById('btn-undo');
+    const btnReset = document.getElementById('btn-reset');
+    const btnAnalyzePos = document.getElementById('btn-analyze-pos');
+    
+    const modeVsAi = document.getElementById('mode-vs-ai');
+    const modeSandbox = document.getElementById('mode-sandbox');
+
+    // Switch game modes
+    modeVsAi.addEventListener('click', () => {
+      gameMode = 'vs-ai';
+      modeVsAi.classList.add('active');
+      modeSandbox.classList.remove('active');
+      btnAnalyzePos.style.display = 'none';
+      updateUI();
+      triggerAiIfApplicable();
+    });
+
+    modeSandbox.addEventListener('click', () => {
+      gameMode = 'sandbox';
+      modeSandbox.classList.add('active');
+      modeVsAi.classList.remove('active');
+      btnAnalyzePos.style.display = 'block';
+      updateUI();
+    });
+
+    // Reset game handler
+    btnReset.addEventListener('click', () => {
+      game.reset();
+      moveHistoryList = [];
+      board.start();
+      clearHighlights();
+      updateUI();
+      triggerAiIfApplicable();
+    });
+
+    // Undo handler
+    btnUndo.addEventListener('click', () => {
+      if (isAiThinking) return;
+      
+      if (gameMode === 'vs-ai') {
+        // In player vs AI, human plays White, AI plays Black.
+        // Undoing human move means we undo Black (AI) move AND White (human) move.
+        if (moveHistoryList.length >= 2) {
+          game.undo();
+          game.undo();
+          moveHistoryList.pop();
+          moveHistoryList.pop();
+        }
+      } else {
+        // Sandbox mode undoes 1 move
+        if (moveHistoryList.length >= 1) {
+          game.undo();
+          moveHistoryList.pop();
+        }
+      }
+      board.position(game.fen());
+      clearHighlights();
+      updateUI();
+    });
+
+    // Trigger analysis in Sandbox
+    btnAnalyzePos.addEventListener('click', () => {
+      runMctsAnalysis();
+    });
+
+    // Board Square Highlighting Helpers
+    function clearHighlights() {
+      $('#board .square-55d63').removeClass('highlight-move highlight-hint');
+    }
+
+    function highlightSquare(square, type = 'move') {
+      const cls = type === 'move' ? 'highlight-move' : 'highlight-hint';
+      $('#board .square-' + square).addClass(cls);
+    }
+
+    // Trigger MCTS server search
+    async function triggerAiIfApplicable() {
+      if (gameMode !== 'vs-ai' || game.game_over()) return;
+      
+      // MCTS is Black
+      if (game.turn() === 'b') {
+        isAiThinking = true;
+        updateUI();
+        
+        try {
+          const response = await fetch('/move', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fen: game.fen(),
+              history: moveHistoryList
+            })
+          });
+          
+          if (!response.ok) throw new Error('API failed');
+          
+          const data = await response.json();
+          const moveUci = data.ai_move;
+          
+          // Execute AI move
+          const moveObj = game.move({
+            from: moveUci.substring(0, 2),
+            to: moveUci.substring(2, 4),
+            promotion: moveUci.length === 5 ? moveUci.substring(4, 5) : undefined
+          });
+          
+          if (moveObj) {
+            moveHistoryList.push(moveUci);
+            board.position(game.fen());
+            
+            // Highlight AI move squares
+            clearHighlights();
+            highlightSquare(moveObj.from);
+            highlightSquare(moveObj.to);
+          }
+          
+          // Update evaluation and candidate lists
+          updateMctsAnalysisDisplay(data);
+          
+        } catch (err) {
+          console.error(err);
+          statusGameState.innerText = 'Error calling AI backend!';
+        } finally {
+          isAiThinking = false;
+          updateUI();
+        }
+      }
+    }
+
+    // Run Sandbox analysis
+    async function runMctsAnalysis() {
+      if (isAiThinking) return;
+      isAiThinking = true;
+      updateUI();
+      
+      try {
+        const response = await fetch('/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fen: game.fen() })
+        });
+        
+        if (!response.ok) throw new Error('API failed');
+        
+        const data = await response.json();
+        updateMctsAnalysisDisplay(data);
+        
+      } catch (err) {
+        console.error(err);
+      } finally {
+        isAiThinking = false;
+        updateUI();
+      }
+    }
+
+    // Update the evaluation bar and candidate lists
+    function updateMctsAnalysisDisplay(data) {
+      // 1. Update Value Bar
+      const value = data.value; // Evaluation from White's perspective [-1, 1]
+      // Map [-1, 1] to [0%, 100%]
+      const percent = ((value + 1) / 2) * 100;
+      evalBarFill.style.height = percent + '%';
+      
+      const scoreStr = (value >= 0 ? '+' : '') + value.toFixed(2);
+      if (value >= 0) {
+        evalValWhite.innerText = scoreStr;
+        evalValBlack.innerText = '';
+      } else {
+        evalValBlack.innerText = scoreStr;
+        evalValWhite.innerText = '';
+      }
+      
+      // 2. Render candidate list
+      mctsStatsList.innerHTML = '';
+      if (data.top_moves && data.top_moves.length > 0) {
+        mctsEmptyState.style.display = 'none';
+        
+        // Find max visits to normalize progress bars
+        const maxVisits = Math.max(...data.top_moves.map(m => m.visits));
+        
+        data.top_moves.forEach(m => {
+          const row = document.createElement('div');
+          row.className = 'mcts-move-row';
+          
+          const barWidth = maxVisits > 0 ? (m.visits / maxVisits) * 100 : 0;
+          const qValStr = (m.q_root >= 0 ? '+' : '') + m.q_root.toFixed(2);
+          
+          row.innerHTML = `
+            <div class="mcts-move-meta">
+              <span class="mcts-move-san">${m.san} <small style="color:var(--text-secondary);font-size:0.75rem;">(${m.move})</small></span>
+              <span class="mcts-move-visits"><i class="fa-solid fa-eye"></i> ${m.visits} visits</span>
+              <span class="mcts-move-q" style="color: ${m.q_root >= 0 ? 'var(--accent-success)' : 'var(--accent-danger)'}">${qValStr} Q</span>
+            </div>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill" style="width: ${barWidth}%"></div>
+            </div>
+          `;
+          
+          // Click row to highlight move squares as hints
+          row.addEventListener('click', () => {
+            clearHighlights();
+            const from = m.move.substring(0, 2);
+            const to = m.move.substring(2, 4);
+            highlightSquare(from, 'hint');
+            highlightSquare(to, 'hint');
+          });
+          
+          mctsStatsList.appendChild(row);
+        });
+      } else {
+        mctsStatsList.appendChild(mctsEmptyState);
+        mctsEmptyState.style.display = 'block';
+      }
+    }
+
+    // Refresh core UI elements
+    function updateUI() {
+      // Turn indicator
+      const activeColor = game.turn();
+      if (isAiThinking) {
+        statusTurn.innerText = 'AI Thinking...';
+        statusTurn.className = 'status-badge badge-thinking';
+      } else if (activeColor === 'w') {
+        statusTurn.innerText = 'White';
+        statusTurn.className = 'status-badge badge-white';
+      } else {
+        statusTurn.innerText = 'Black';
+        statusTurn.className = 'status-badge badge-black';
+      }
+      
+      // Status message
+      if (game.in_checkmate()) {
+        const winner = game.turn() === 'w' ? 'Black' : 'White';
+        statusGameState.innerText = `Checkmate! ${winner} Wins.`;
+      } else if (game.in_draw()) {
+        statusGameState.innerText = 'Game Draw!';
+      } else if (game.in_check()) {
+        statusGameState.innerText = 'Check!';
+      } else {
+        statusGameState.innerText = 'Game Ongoing';
+      }
+      
+      // Populate History Card
+      historyListElement.innerHTML = '';
+      const moves = game.history({ verbose: true });
+      for (let i = 0; i < moves.length; i += 2) {
+        const num = Math.floor(i / 2) + 1;
+        const wMove = moves[i].san;
+        const bMove = moves[i+1] ? moves[i+1].san : '';
+        
+        const row = document.createElement('div');
+        row.style.display = 'contents';
+        
+        const cellNum = document.createElement('div');
+        cellNum.className = 'history-move-num';
+        cellNum.innerText = `${num}.`;
+        
+        const cellWhite = document.createElement('div');
+        cellWhite.className = 'history-move-white';
+        cellWhite.innerText = wMove;
+        
+        const cellBlack = document.createElement('div');
+        cellBlack.className = 'history-move-black';
+        cellBlack.innerText = bMove;
+        
+        row.appendChild(cellNum);
+        row.appendChild(cellWhite);
+        row.appendChild(cellBlack);
+        historyListElement.appendChild(row);
+      }
+      
+      // Scroll history card to bottom
+      const container = document.querySelector('.history-container');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // Chessboard.js Handlers
+    function onDragStart(source, piece, position, orientation) {
+      // Do not allow moves if game is over
+      if (game.game_over()) return false;
+
+      // Do not allow moves if AI is thinking
+      if (isAiThinking) return false;
+
+      // In vs AI mode, user can only move White pieces
+      if (gameMode === 'vs-ai') {
+        if (game.turn() === 'b' || piece.search(/^b/) !== -1) {
+          return false;
+        }
+      } else {
+        // In sandbox, user can move pieces corresponding to active turn
+        if ((game.turn() === 'w' && piece.search(/^b/) !== -1) ||
+            (game.turn() === 'b' && piece.search(/^w/) !== -1)) {
+          return false;
+        }
+      }
+    }
+
+    function onDrop(source, target) {
+      // Check if promotion is needed
+      const sourceSquareRank = source.substring(1, 2);
+      const targetSquareRank = target.substring(1, 2);
+      const piece = game.get(source);
+      
+      let promo = undefined;
+      if (piece && piece.type === 'p') {
+        if ((piece.color === 'w' && targetSquareRank === '8') ||
+            (piece.color === 'b' && targetSquareRank === '1')) {
+          // Trigger simple prompt, queen as default
+          const choice = prompt("Promote pawn to - Queen (q), Rook (r), Bishop (b), Knight (n):", "q");
+          promo = (choice && ['q', 'r', 'b', 'n'].includes(choice.toLowerCase().trim())) ? choice.toLowerCase().trim() : 'q';
+        }
+      }
+
+      // Try making move on chess.js board
+      const move = game.move({
+        from: source,
+        to: target,
+        promotion: promo
+      });
+
+      // Illegal move
+      if (move === null) return 'snapback';
+
+      // Keep UCI move representation in history list
+      const uciMove = source + target + (promo || '');
+      moveHistoryList.push(uciMove);
+
+      // Highlight move squares
+      clearHighlights();
+      highlightSquare(source);
+      highlightSquare(target);
+
+      // UI state refresh
+      updateUI();
+
+      // Trigger AI or Analysis
+      if (gameMode === 'vs-ai') {
+        window.setTimeout(triggerAiIfApplicable, 250);
+      } else {
+        window.setTimeout(runMctsAnalysis, 250);
+      }
+    }
+
+    // Move animation finishes, snap to square
+    function onSnapEnd() {
+      board.position(game.fen());
+    }
+
+    // Board Init
+    const boardConfig = {
+      draggable: true,
+      position: 'start',
+      onDragStart: onDragStart,
+      onDrop: onDrop,
+      onSnapEnd: onSnapEnd,
+      pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+    };
+    
+    board = Chessboard('board', boardConfig);
+    
+    // Initial Layout Updates
+    updateUI();
+  </script>
+</body>
+</html>

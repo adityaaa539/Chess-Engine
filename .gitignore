@@ -1,0 +1,24 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Project specifics
+checkpoints/
+logs/
+
+# IDE files
+.idea/
+.vscode/
+.pytest_cache/
+.env
+
+# Matplotlib cache / output
+loss_plot.png
+*.png
